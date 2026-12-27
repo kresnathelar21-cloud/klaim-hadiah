@@ -1,0 +1,2858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Lucky Spin - Facebook HTTP</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 14px 72px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(26, 95, 196, 0.35), transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(12, 34, 78, 0.9), #060b16 78%);
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 18% 22%, rgba(160, 225, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 78% 18%, rgba(255, 220, 120, 0.65), transparent),
+        radial-gradient(1.5px 1.5px at 35% 65%, rgba(120, 255, 220, 0.55), transparent),
+        radial-gradient(2px 2px at 84% 58%, rgba(150, 200, 255, 0.6), transparent);
+      animation: floatGlow 5s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes floatGlow {
+      from { transform: translateY(0px) scale(1); opacity: 0.75; }
+      to { transform: translateY(-8px) scale(1.03); opacity: 1; }
+    }
+
+    /* ===== TOP BAR (KIRI: NAMA USER | KANAN: BERLIAN & TRIAL) ===== */
+    .top-hud {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .user-box {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(24, 58, 122, 0.92) 0%, rgba(10, 25, 58, 0.95) 100%);
+      border: 1.5px solid #d4a342;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(80, 175, 255, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38e26c;
+      box-shadow: 0 0 8px #38e26c;
+      flex-shrink: 0;
+    }
+
+    .user-name-text {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffeaa7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .right-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      height: 38px;
+      min-width: 66px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(24, 58, 122, 0.92) 0%, rgba(10, 25, 58, 0.95) 100%);
+      border: 1.5px solid #d4a342;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(80, 175, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    /* ===== WHEEL AREA ===== */
+    .wheel-wrap {
+      position: relative;
+      z-index: 1;
+      width: 332px;
+      height: 332px;
+      flex-shrink: 0;
+      margin-top: 24px;
+    }
+
+    .outer-frame {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #1c4fa1 36%, #0d2659 72%, #071430 100%);
+      border: 4px solid #c99a3b;
+      box-shadow:
+        0 0 0 2px #2b4f8c,
+        0 14px 34px rgba(0, 0, 0, 0.8),
+        0 0 32px rgba(36, 125, 255, 0.35),
+        inset 0 0 22px rgba(95, 185, 255, 0.45);
+    }
+
+    .outer-frame::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 205, 115, 0.65);
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .slot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 74px;
+      height: 80px;
+      margin-left: -37px;
+      margin-top: -40px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      transition: transform 0.1s ease-out;
+    }
+
+    .slot::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 232, 115, 0.9) 0%, rgba(72, 208, 255, 0.55) 45%, transparent 72%);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hex-stroke {
+      position: relative;
+      z-index: 1;
+      width: 74px;
+      height: 78px;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: linear-gradient(135deg, #e7be62, #9e6d1c 55%, #f5d887);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hex-box {
+      position: relative;
+      width: 68px;
+      height: 72px;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: linear-gradient(180deg, #173369 0%, #0b1938 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 12px rgba(70, 165, 255, 0.35);
+    }
+
+    .slot.trail::before {
+      opacity: 0.42;
+      transform: scale(0.95);
+    }
+
+    .slot.trail .hex-stroke {
+      background: linear-gradient(135deg, #fff4bd 0%, #7ed8ff 100%);
+    }
+
+    .slot.active {
+      z-index: 4;
+      transform: translate(var(--tx), var(--ty)) scale(1.1);
+    }
+
+    .slot.active::before {
+      opacity: 0.95;
+      transform: scale(1.08);
+    }
+
+    .slot.active .hex-stroke {
+      background: linear-gradient(135deg, #ffffff 0%, #ffe066 45%, #5ce1ff 100%);
+    }
+
+    .slot.active .hex-box {
+      background: linear-gradient(180deg, #2862c7 0%, #12316b 100%);
+    }
+
+    .slot.winner {
+      animation: winPulse 0.35s ease-in-out 2;
+    }
+
+    @keyframes winPulse {
+      0%, 100% { transform: translate(var(--tx), var(--ty)) scale(1.1); }
+      50% { transform: translate(var(--tx), var(--ty)) scale(1.22); }
+    }
+
+    .slot svg {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .slot-count {
+      position: absolute;
+      z-index: 3;
+      bottom: 3px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+    }
+
+    .trial-ribbon {
+      position: absolute;
+      top: 5px;
+      left: -9px;
+      z-index: 5;
+      background: linear-gradient(90deg, #19b84b, #38e26c);
+      color: #06240e;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 1px 10px;
+      transform: rotate(-35deg);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .center-aura {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 124px;
+      height: 124px;
+      margin-left: -62px;
+      margin-top: -62px;
+      border-radius: 50%;
+      z-index: 4;
+      background:
+        radial-gradient(circle, rgba(64, 245, 195, 0.42) 0%, rgba(30, 120, 235, 0.25) 55%, transparent 72%);
+      animation: pulseAura 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseAura {
+      0%, 100% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .center-btn-border {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100px;
+      height: 106px;
+      margin-left: -50px;
+      margin-top: -53px;
+      z-index: 5;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: linear-gradient(180deg, #9ef7ff 0%, #3aa3ff 50%, #1c57b8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      box-shadow: 0 0 20px rgba(70, 195, 255, 0.7);
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+
+    .center-btn-border:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .center-btn-border:disabled {
+      cursor: not-allowed;
+      filter: saturate(0.75) brightness(0.92);
+    }
+
+    .center-btn-inner {
+      width: 92px;
+      height: 98px;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: radial-gradient(circle at 50% 35%, #23589c 0%, #0d2147 85%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .ticket-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .ticket-x1 {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .spin-sub {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #9ae6ff;
+      text-transform: uppercase;
+    }
+
+    /* ===== POPUP OVERLAY & CARDS ===== */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 8, 20, 0.82);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .popup-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .popup-card {
+      position: relative;
+      width: 100%;
+      max-width: 325px;
+      padding: 24px 20px 22px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #1b3d7a 0%, #0d2147 55%, #08152e 100%);
+      border: 2px solid #f0c35a;
+      box-shadow:
+        0 0 0 2px rgba(34, 88, 175, 0.65),
+        0 0 38px rgba(64, 175, 255, 0.45),
+        0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      overflow: hidden;
+      transform: scale(0.72) translateY(16px);
+      transition: transform 0.3s cubic-bezier(0.22, 1.32, 0.36, 1);
+    }
+
+    .popup-overlay.show .popup-card {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Kartu khusus Item Bintang (ungu-emas-cyan mewah) */
+    .popup-card.star-card {
+      background: linear-gradient(180deg, #2d1b69 0%, #14194a 55%, #090d24 100%);
+      border: 2px solid #7ef9ff;
+      box-shadow:
+        0 0 0 2px rgba(255, 214, 92, 0.7),
+        0 0 46px rgba(126, 249, 255, 0.65),
+        0 22px 55px rgba(0, 0, 0, 0.9);
+    }
+
+    .sunburst {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      width: 240px;
+      height: 240px;
+      margin-left: -120px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 224, 102, 0.24) 0deg 14deg,
+        transparent 14deg 30deg
+      );
+      animation: rotateRays 9s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
+    }
+
+    @keyframes rotateRays {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .popup-title {
+      position: relative;
+      z-index: 1;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #ffd970;
+      text-shadow: 0 0 10px rgba(255, 210, 80, 0.7);
+      margin-bottom: 12px;
+    }
+
+    .popup-sub {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      color: #b7d7ff;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .form-group {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 11px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffe8a3;
+      margin-bottom: 5px;
+      letter-spacing: 0.4px;
+    }
+
+    .game-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(130, 195, 255, 0.55);
+      background: rgba(6, 16, 38, 0.88);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .game-input:focus {
+      border-color: #ffd866;
+      box-shadow: 0 0 12px rgba(255, 216, 102, 0.35);
+    }
+
+    .feedback-msg {
+      position: relative;
+      z-index: 1;
+      min-height: 18px;
+      width: 100%;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ff8a80;
+      margin-bottom: 10px;
+    }
+
+    .feedback-msg.ok {
+      color: #69f0ae;
+    }
+
+    .popup-btn {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding: 11px 0;
+      border-radius: 10px;
+      border: 1.5px solid #ffe8a3;
+      background: linear-gradient(180deg, #ffd866 0%, #d9971e 100%);
+      color: #241500;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 198, 60, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .popup-btn:active {
+      transform: scale(0.95);
+    }
+
+    .popup-btn.secondary {
+      margin-top: 9px;
+      background: linear-gradient(180deg, #2b66c4 0%, #163a78 100%);
+      border-color: #82c7ff;
+      color: #e8f6ff;
+      box-shadow: 0 4px 14px rgba(35, 110, 220, 0.35);
+    }
+
+    .switch-link {
+      position: relative;
+      z-index: 1;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #c5dcff;
+    }
+
+    .switch-link button {
+      background: none;
+      border: none;
+      color: #ffd866;
+      font-weight: 900;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+    }
+
+    .popup-icon-frame {
+      position: relative;
+      z-index: 1;
+      width: 104px;
+      height: 110px;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: linear-gradient(135deg, #fff5c2, #ffd04d 45%, #5ce1ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 16px rgba(255, 215, 75, 0.7));
+      animation: iconFloat 2.2s ease-in-out infinite;
+    }
+
+    @keyframes iconFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .popup-icon-inner {
+      width: 94px;
+      height: 100px;
+      clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+      background: radial-gradient(circle at 50% 35%, #2457b3 0%, #0d2045 90%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .popup-icon-inner svg {
+      width: 58px;
+      height: 58px;
+    }
+
+    .popup-item-name {
+      position: relative;
+      z-index: 1;
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+      margin-bottom: 4px;
+    }
+
+    .popup-item-qty {
+      position: relative;
+      z-index: 1;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #8ee7ff;
+      margin-bottom: 16px;
+    }
+    
+    @keyframes lossShake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  20% { transform: translateX(-7px) rotate(-0.8deg); }
+  40% { transform: translateX(7px) rotate(0.8deg); }
+  60% { transform: translateX(-5px) rotate(-0.5deg); }
+  80% { transform: translateX(5px) rotate(0.5deg); }
+}
+
+/* Sesuaikan selector kotak popup utama kamu (misal #rewardPopup .popup-card atau .reward-modal) */
+#rewardPopup.is-loss .popup-card,
+#rewardPopup.is-loss .modal-box,
+#rewardPopup.is-loss > div {
+  border-color: rgba(255, 72, 72, 0.85);
+  box-shadow: 0 0 28px rgba(255, 50, 50, 0.35);
+  animation: lossShake 0.42s ease;
+}
+
+#rewardPopup.is-loss h2,
+#rewardPopup.is-loss .popup-title,
+#rewardPopup.is-loss [id*="Title"] {
+  color: #ff5c5c;
+}
+
+#rewardPopup.is-loss #claimBtn,
+#rewardPopup.is-loss button {
+  background: linear-gradient(180deg, #ff5e5e 0%, #b91c1c 100%);
+  color: #ffffff;
+}
+
+
+/* Tombol pojok kiri atas agar icon penuh & tidak terpotong */
+.exchange-trigger-btn {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 45;
+  width: 75px;
+  height: 75px;
+  padding: 0;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 204, 92, 0.65);
+  background: linear-gradient(145deg, rgba(22, 46, 96, 0.92), rgba(9, 20, 48, 0.96));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(255, 193, 72, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  animation: exFloatPulse 2.4s ease-in-out infinite;
+}
+
+.exchange-trigger-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 184, 56, 0.35);
+}
+
+.exchange-trigger-btn:active {
+  transform: scale(0.94);
+}
+
+.exchange-trigger-icon {
+  width: 66px;
+  height: 66px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(255, 165, 20, 0.55));
+}
+
+.exchange-badge {
+  position: absolute;
+  bottom: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #1b1200;
+  background: linear-gradient(90deg, #ffd452, #ff9900);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Backdrop & Card Popup Utama */
+.ex-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 8, 22, 0.76);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+
+.ex-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ex-card {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  border-radius: 26px;
+  padding: 20px 16px 18px;
+  background: linear-gradient(165deg, #162b5c 0%, #0b1736 58%, #070e22 100%);
+  border: 1.5px solid rgba(255, 206, 96, 0.42);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  transform: translateY(18px) scale(0.93);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ex-backdrop.is-open .ex-card {
+  transform: translateY(0) scale(1);
+}
+
+.ex-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6eeff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.ex-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: rotate(90deg);
+}
+
+.ex-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ex-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ex-title-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.ex-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #ffd966;
+  text-shadow: 0 2px 10px rgba(255, 185, 45, 0.28);
+}
+
+.ex-balance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(5, 13, 33, 0.82);
+  border: 1px solid rgba(255, 206, 96, 0.35);
+  box-shadow: inset 0 0 10px rgba(255, 190, 50, 0.12);
+}
+
+.ex-balance-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  animation: exSpinGentle 4s linear infinite;
+}
+
+.ex-balance-label {
+  font-size: 12px;
+  color: #b8c9f0;
+}
+
+.ex-balance-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffcf48;
+}
+
+/* Grid 6 Icon: 3 Atas, 3 Bawah */
+.ex-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ex-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  border: 1px solid rgba(145, 182, 255, 0.24);
+  background: linear-gradient(180deg, rgba(27, 54, 112, 0.62) 0%, rgba(11, 24, 56, 0.88) 100%);
+  color: #ffffff;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.ex-backdrop.is-open .ex-item-btn {
+  animation: exItemPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.ex-item-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: rgba(255, 209, 92, 0.72);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.42), 0 0 14px rgba(255, 195, 58, 0.22);
+}
+
+.ex-item-btn:active {
+  transform: scale(0.95);
+}
+
+.ex-item-icon-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: rgba(6, 14, 34, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ex-item-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.ex-nominal-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffd559;
+}
+
+.ex-nominal-mini-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.ex-gif-reward {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8ce8ff;
+  background: rgba(20, 140, 210, 0.18);
+  border: 1px solid rgba(110, 220, 255, 0.28);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.ex-hint {
+  margin: 14px 4px 0;
+  text-align: center;
+  font-size: 11px;
+  color: #9cb2e0;
+}
+
+/* Popup Pemberitahuan Otomatis */
+.ex-notice-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 18, 0.78);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.ex-notice-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ex-notice-card {
+  width: 100%;
+  max-width: 330px;
+  border-radius: 24px;
+  padding: 20px 18px;
+  text-align: center;
+  background: linear-gradient(160deg, #1d2d57 0%, #0b142c 100%);
+  border: 1.5px solid rgba(255, 196, 72, 0.45);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  transform: scale(0.9);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ex-notice-backdrop.is-open .ex-notice-card {
+  transform: scale(1);
+}
+
+.ex-notice-backdrop.is-error .ex-notice-card {
+  border-color: rgba(255, 92, 92, 0.65);
+  animation: exShake 0.4s ease;
+}
+
+.ex-notice-icon-wrap {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 10px;
+  border-radius: 18px;
+  background: rgba(255, 195, 65, 0.14);
+  border: 1px solid rgba(255, 195, 65, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ex-notice-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.ex-notice-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffd559;
+}
+
+.ex-notice-backdrop.is-error .ex-notice-title {
+  color: #ff7b7b;
+}
+
+.ex-notice-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6e2ff;
+}
+
+.ex-notice-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #161000;
+  background: linear-gradient(90deg, #ffd659, #ff9d00);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.ex-notice-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ex-notice-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes exFloatPulse {
+  0%, 100% {
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(255, 198, 70, 0.25);
+  }
+  50% {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(255, 198, 70, 0);
+  }
+}
+
+@keyframes exItemPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes exSpinGentle {
+  0%, 75% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(15deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes exShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+
+ 
+ 
+  </style>
+	</head>
+	<body>
+	  <div class="bg-glow"></div>
+
+
+	  <!-- HUD ATAS: KIRI NAMA USER | KANAN BERLIAN & TRIAL -->
+	  <header class="top-hud">
+		<div class="user-box" title="Nama User">
+		  <span class="user-dot"></span>
+		  <span id="hudUsername" class="user-name-text">Guest</span>
+		</div>
+
+		<!-- Tombol Icon di Kotak Merah Kiri Atas -->
+		<button id="exchangeTriggerBtn" class="exchange-trigger-btn" type="button" aria-label="Tukar Bintang">
+		  <img src="assets/shop.png" alt="Tukar Bintang" class="exchange-trigger-icon" />
+		  <span class="exchange-badge">TUKAR</span>
+		</button>
+
+		<!-- Popup Utama Penukaran Bintang -->
+		<div id="starExchangeModal" class="ex-backdrop" aria-hidden="true">
+		  <div class="ex-card" role="dialog" aria-modal="true" aria-labelledby="exModalTitle">
+			<button id="closeStarExchangeBtn" class="ex-close-btn" type="button" aria-label="Tutup">&times;</button>
+
+			<div class="ex-header">
+			  <div class="ex-title-wrap">
+				<img src="assets/shop.png" alt="Bintang" class="ex-title-icon" />
+				<h2 id="exModalTitle" class="ex-title">TUKAR BINTANG</h2>
+			  </div>
+
+			  <!-- Saldo Bintang Real-time (Firebase) + Icon Nominal -->
+			  <div class="ex-balance-pill">
+				<img src="assets/ic_star_orange.png" alt="Nominal Bintang" class="ex-balance-icon" />
+				<span class="ex-balance-label">Bintang Kamu:</span>
+				<strong id="exCurrentStarCount" class="ex-balance-value">0</strong>
+			  </div>
+			</div>
+
+			<!-- Grid 6 Icon: 3 Atas, 3 Bawah -->
+			<div id="starExchangeGrid" class="ex-grid"></div>
+
+			<p class="ex-hint">Pilih paket penukaran di atas. Jika Bintang kurang, akan muncul pemberitahuan otomatis.</p>
+		  </div>
+		</div>
+
+		<!-- Popup Pemberitahuan Otomatis (Bintang Kurang / Status Penukaran) -->
+		<div id="starNoticeModal" class="ex-notice-backdrop" aria-hidden="true">
+		  <div id="starNoticeCard" class="ex-notice-card">
+			<div class="ex-notice-icon-wrap">
+			  <img id="starNoticeIcon" src="assets/ic_star_orange.png" alt="Notifikasi" class="ex-notice-icon" />
+			</div>
+			<h3 id="starNoticeTitle" class="ex-notice-title">BINTANG BELUM CUKUP!</h3>
+			<p id="starNoticeDesc" class="ex-notice-desc"></p>
+			<button id="starNoticeOkBtn" class="ex-notice-btn" type="button">MENGERTI</button>
+		  </div>
+		</div>
+	  
+	
+	
+    <div class="right-stats">
+      <!-- Kotak 1 dari kanan: Berlian -->
+      <div class="stat-pill" title="Berlian">
+        <img id="hudDiamondIcon" src="assets/diamond.png" alt="Berlian" style="width:18px;height:18px;object-fit:contain;" />
+        <span id="hudDiamonds">0</span>
+      </div>
+
+      <!-- Kotak 2 dari kanan: Trial -->
+      <div class="stat-pill" title="Tiket Trial">
+        <img id="hudTrialIcon" src="assets/card_trial.png" alt="Trial" style="width:18px;height:18px;object-fit:contain;" />
+        <span id="hudTrials">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- RODA SPIN -->
+  <div class="wheel-wrap">
+    <div class="outer-frame"></div>
+    <div id="slotsLayer"></div>
+
+    <div class="center-aura"></div>
+    <button id="spinBtn" class="center-btn-border" type="button" aria-label="Spin Tiket X1">
+      <span class="center-btn-inner">
+        <span class="ticket-row">
+          <img src="assets/card_trial.png" alt="Tiket" class="ticket-img" style="width:24px;height:20px;object-fit:contain;display:block;">
+          <span class="ticket-x1">X1</span>
+        </span>
+        <span class="spin-sub">SPIN</span>
+      </span>
+    </button>
+  </div>
+
+
+  <!-- 1. POPUP LOGIN / CREATE ACCOUNT -->
+  <div id="authPopup" class="popup-overlay show" role="dialog" aria-modal="true">
+    <div class="popup-card">
+      <div class="sunburst"></div>
+      <div id="authTitle" class="popup-title">LOGIN AKUN</div>
+      <div id="authSub" class="popup-sub">Masuk untuk menyimpan data ke server</div>
+
+      <div class="form-group">
+        <label class="form-label" for="authUsername">USERNAME</label>
+        <input id="authUsername" class="game-input" type="text" placeholder="Masukkan username..." autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="authPassword">PASSWORD</label>
+        <input id="authPassword" class="game-input" type="password" placeholder="Masukkan password..." />
+      </div>
+
+      <div id="authFeedback" class="feedback-msg"></div>
+
+      <button id="authSubmitBtn" class="popup-btn" type="button">LOGIN</button>
+
+      <div class="switch-link">
+        <span id="authSwitchText">Belum punya akun?</span>
+        <button id="authSwitchBtn" type="button">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. POPUP MASUKAN KODE TOKEN (USER / ADMIN) -->
+  <div id="tokenPopup" class="popup-overlay" role="dialog" aria-modal="true">
+    <div class="popup-card">
+      <div class="sunburst"></div>
+      <div class="popup-title">MASUKAN KODE TOKEN</div>
+      <div id="tokenDesc" class="popup-sub">Masukkan Kode Token Anda</div>
+
+      <div class="form-group">
+        <label class="form-label" for="tokenInput">KODE TOKEN</label>
+        <input id="tokenInput" class="game-input" type="text" placeholder="Contoh: CvYKa1B" autocomplete="off" />
+      </div>
+
+      <div id="tokenFeedback" class="feedback-msg"></div>
+
+      <button id="tokenPlayBtn" class="popup-btn" type="button">CEK & PLAY</button>
+      <button id="tokenCancelBtn" class="popup-btn secondary" type="button">TUTUP</button>
+    </div>
+  </div>
+
+  <!-- 3. POPUP HADIAH BIASA / TRIAL / BERLIAN -->
+  <div id="rewardPopup" class="popup-overlay" role="dialog" aria-modal="true">
+    <div class="popup-card">
+      <div class="sunburst"></div>
+      <div class="popup-title">SELAMAT! HADIAH DIDAPAT</div>
+      <div class="popup-icon-frame">
+        <div id="popupIcon" class="popup-icon-inner"></div>
+      </div>
+      <div id="popupName" class="popup-item-name">Hadiah</div>
+      <div id="popupQty" class="popup-item-qty">Jumlah: 1x</div>
+      <button id="claimBtn" class="popup-btn" type="button">KLAIM HADIAH</button>
+    </div>
+  </div>
+
+  <!-- 4. POPUP KHUSUS ITEM BINTANG (TOKEN ADMIN -> PROFIL FACEBOOK) -->
+  <div id="starPopup" class="popup-overlay" role="dialog" aria-modal="true">
+    <div class="popup-card star-card">
+      <div class="sunburst"></div>
+      <div class="popup-title" style="color:#7ef9ff;">★ ITEM BINTANG TERBUKA ★</div>
+      <div class="popup-icon-frame">
+        <div id="starIcon" class="popup-icon-inner"></div>
+      </div>
+      <div id="starName" class="popup-item-name">Crystal of Aurora</div>
+      <div id="starDesc" class="popup-item-qty">Hadiah Eksklusif Token Admin</div>
+      <button id="starClaimBtn" class="popup-btn" type="button">KLAIM KE FACEBOOK</button>
+    </div>
+  </div>
+
+  <script>
+  
+  
+      // ===== AMBIL ICON ITEM BINTANG DINAMIS DARI FIREBASE =====
+    const DEFAULT_STAR_IMG = "assets/slot_star.png";
+    let dynamicStarImg = DEFAULT_STAR_IMG;
+
+    function getStarIconSrc() {
+      return dynamicStarImg || DEFAULT_STAR_IMG;
+    }
+    
+     let sessionSpinCount = 0;
+
+   let playerCycleSpinCount = 0;
+
+function pickTargetSlotIndex() {
+  if (!Array.isArray(rewards) || rewards.length === 0) return 0;
+
+  // Token Admin tetap mengarah ke Item Bintang eksklusif
+  if (hasAdminToken) {
+    const starIndex = rewards.findIndex(function (item) {
+      return Boolean(item && item.isStarItem);
+    });
+    return starIndex >= 0 ? starIndex : 0;
+  }
+
+  playerCycleSpinCount += 1;
+  const currentDiamonds = Number((currentUser && currentUser.diamonds) || 0);
+
+  // 1. Spin ke-1 & ke-2: Langsung arahkan ke "trial_box" (2 kali spin pertama)
+  if (playerCycleSpinCount === 1 || playerCycleSpinCount === 2) {
+    const trialBoxIndex = rewards.findIndex(function (item) {
+      return Boolean(item && item.id === "trial_box");
+    });
+    if (trialBoxIndex >= 0) {
+      return trialBoxIndex;
+    }
+  }
+
+  // 2. Spin ke-3: Menang Bintang (1x)
+  if (playerCycleSpinCount === 3) {
+    const starWinIdx = rewards.findIndex(function (item) {
+      return Boolean(item && !item.isStarItem && (item.id === "hero" || item.addsDiamond));
+    });
+    if (starWinIdx >= 0) {
+      return starWinIdx;
+    }
+  }
+
+  // 3. Spin ke-4 dst.: Kalahin (ambil Bintang via cut loss)
+  const candidates = [];
+  let totalWeight = 0;
+
+  for (let i = 0; i < rewards.length; i++) {
+    const item = rewards[i];
+    if (!item || item.isStarItem) continue;
+
+    const isCutLoss = (item.id === "dust_right" || Number(item.lossDiamond || 0) > 0);
+    const isStarWin = (item.id === "hero" || Boolean(item.addsDiamond));
+
+    let w = Number(item.weight || 10);
+
+    if (isCutLoss) {
+      w = currentDiamonds > 0 ? 75 : 30;
+    } else if (isStarWin) {
+      w = 1;
+    } else {
+      w = 12;
+    }
+
+    if (w > 0) {
+      candidates.push({ index: i, weight: w });
+      totalWeight += w;
+    }
+  }
+
+  if (candidates.length === 0 || totalWeight <= 0) {
+    return 0;
+  }
+
+  let roll = Math.random() * totalWeight;
+  for (let j = 0; j < candidates.length; j++) {
+    roll -= candidates[j].weight;
+    if (roll <= 0) {
+      return candidates[j].index;
+    }
+  }
+
+  return candidates[candidates.length - 1].index;
+}
+
+
+
+    async function loadStarIconFromFirebase() {
+      try {
+        const data = await fbGet("config/starItemIcon");
+        if (data && typeof data.imageBase64 === "string" && data.imageBase64.trim() !== "") {
+          dynamicStarImg = data.imageBase64.trim();
+        } else {
+          dynamicStarImg = DEFAULT_STAR_IMG;
+        }
+
+        // Update slot Item Bintang (index 1) di roda spin jika sudah terbentuk
+        if (slotElements[1]) {
+          const hexBox = slotElements[1].querySelector(".hex-box");
+          if (hexBox) {
+            hexBox.innerHTML = renderIcon(getStarIconSrc());
+          }
+        }
+      } catch (err) {
+        dynamicStarImg = DEFAULT_STAR_IMG;
+      }
+    }
+
+      // ===== KONFIGURASI ICON DARI FOLDER ASSETS =====
+    const ASSETS_CONFIG = {
+      topDiamond: "assets/ic_star_orange.png", // Kotak Berlian di atas kanan
+      topTrial: "assets/card_trial.png",     // Kotak Trial di atas kanan
+      centerTicket: "assets/card_trial.png" // Ikon tiket ditombol tengah X1 SPIN
+    };
+
+  
+    // ===== KONFIGURASI FIREBASE REALTIME & FACEBOOK =====
+    const FIREBASE_DB_URL = "https://spinfb-640dd-default-rtdb.firebaseio.com";
+
+    function getOrCreateDeviceId() {
+      const storageKey = "ml_spin_device_id_v1";
+      let devId = localStorage.getItem(storageKey);
+      if (!devId) {
+        devId = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem(storageKey, devId);
+      }
+      return devId;
+    }
+
+    async function checkAndLockDeviceAccount(username) {
+      const cleanUser = String(username || "").trim();
+      const deviceId = getOrCreateDeviceId();
+      const lockUrl = `${FIREBASE_DB_URL}/deviceLocks/${encodeURIComponent(deviceId)}.json`;
+
+      const res = await fetch(lockUrl);
+      if (!res.ok) {
+        throw new Error("Gagal memeriksa status perangkat di server.");
+      }
+
+      const existingLock = await res.json();
+      if (existingLock && typeof existingLock === "object") {
+        return {
+          allowed: false,
+          owner: existingLock.username || "akun lain"
+        };
+      }
+
+      const payload = {
+        username: cleanUser,
+        deviceId: deviceId,
+        createdAt: Date.now()
+      };
+
+      const putRes = await fetch(lockUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!putRes.ok) {
+        throw new Error("Gagal mengunci perangkat di server.");
+      }
+
+      return { allowed: true, deviceId: deviceId };
+    }
+
+    const FACEBOOK_PROFILE_URL = "https://www.facebook.com/"; // Ganti dengan URL profil Facebook kamu
+
+
+
+
+    // 8 Item searah jarum jam dimulai dari atas (jam 12)
+    // Index 1 = Item di lingkaran ungu (Crystal / Item Bintang) -> dikunci khusus Token Admin
+            const rewards = [
+  { id: "trial_box", name: "Trial Box", count: "", isTrial: true, isStarItem: false, weight: 18, img: "assets/card_trial.png", desc: "Tambah Tiket Trial (Random 1-5)" },
+  { id: "star_crystal", name: "Item Bintang (Crystal)", count: "350", isTrial: false, isStarItem: true, weight: 2, img: "assets/ic_star_orange.png", desc: "Khusus Token Admin" },
+  { id: "hero", name: "Hero Fragment", count: "", isTrial: false, isStarItem: false, addsDiamond: true, weight: 8, img: "assets/ic_star_orange.png", desc: "Fragmen Hero" },
+  
+  { id: "lucky_shield", name: "Lucky Shield", count: "1x", isTrial: false, isStarItem: false, isLuckyShield: true, weight: 12, img: "assets/ic_protect.png", desc: "Anti-Cut Loss 1x" },
+
+  {
+    id: "dust_right",
+    name: "Cut Loss (-3 Bintang)",
+    count: "-3",
+    isTrial: false,
+    isStarItem: false,
+    lossDiamond: 3,
+    weight: 14,
+    img: "assets/ic_bintang_out.png",
+    desc: "Kena koreksi chart! Bintang berkurang 3"
+  },
+  { id: "mystery_box", name: "Mystery Box", count: "1x", isTrial: false, isStarItem: false, isMysteryBox: true, weight: 18, img: "assets/ic_misterybox.png", desc: "Random Trial / Protect / Bintang" },
+
+  { id: "admin_money", name: "Jackpot Uang Admin", count: "500.000", isTrial: false, isStarItem: false, isAdminMoney: true, moneyAmount:500000, weight: 2, img: "assets/ic_money.png", desc: "Hadiah Uang Khusus Token Admin" },
+
+
+  { id: "dust_left", name: "Magic Dust", count: "", isTrial: false, isStarItem: false, weight: 22, img: "assets/ic_zonk.png", desc: "Upgrade Emblem" }
+];
+
+
+    // State aplikasi
+    let currentUser = null; // { username, password, diamonds, trials }
+    let isRegisterMode = false;
+    let hasAdminToken = false;
+    let currentIndex = 0;
+    let isSpinning = false;
+    let audioCtx = null;
+
+    // Elemen DOM
+    const hudUsername = document.getElementById("hudUsername");
+    const hudDiamonds = document.getElementById("hudDiamonds");
+    const hudTrials = document.getElementById("hudTrials");
+
+    const authPopup = document.getElementById("authPopup");
+    const authTitle = document.getElementById("authTitle");
+    const authSub = document.getElementById("authSub");
+    const authUsername = document.getElementById("authUsername");
+    const authPassword = document.getElementById("authPassword");
+    const authFeedback = document.getElementById("authFeedback");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authSwitchText = document.getElementById("authSwitchText");
+    const authSwitchBtn = document.getElementById("authSwitchBtn");
+
+    const tokenPopup = document.getElementById("tokenPopup");
+    const tokenDesc = document.getElementById("tokenDesc");
+    const tokenInput = document.getElementById("tokenInput");
+    const tokenFeedback = document.getElementById("tokenFeedback");
+    const tokenPlayBtn = document.getElementById("tokenPlayBtn");
+    const tokenCancelBtn = document.getElementById("tokenCancelBtn");
+
+    const rewardPopup = document.getElementById("rewardPopup");
+    const popupIcon = document.getElementById("popupIcon");
+    const popupName = document.getElementById("popupName");
+    const popupQty = document.getElementById("popupQty");
+    const claimBtn = document.getElementById("claimBtn");
+
+    const starPopup = document.getElementById("starPopup");
+    const starIcon = document.getElementById("starIcon");
+    const starName = document.getElementById("starName");
+    const starDesc = document.getElementById("starDesc");
+    const starClaimBtn = document.getElementById("starClaimBtn");
+
+    const slotsLayer = document.getElementById("slotsLayer");
+    const spinBtn = document.getElementById("spinBtn");
+
+    const radius = 120;
+    const slotElements = [];
+
+
+	// ===== PENUKARAN BINTANG (6 ICON: 3 ATAS, 3 BAWAH) =====
+const STAR_EXCHANGE_PACKAGES = [
+  { id: "pkg_10",  starCost: 10,  gifReward: "25 GIF",    img: "assets/ic_bunga.png" },
+  { id: "pkg_25",  starCost: 25,  gifReward: "50 GIF",    img: "assets/ic_sarung.png" },
+  { id: "pkg_50",  starCost: 50,  gifReward: "200 GIF",   img: "assets/ic_panah.png" },
+  { id: "pkg_220", starCost: 220, gifReward: "380 GIF",   img: "assets/ic_kucing.png" },
+  { id: "pkg_500", starCost: 500, gifReward: "860 GIF",   img: "assets/ic_metal.png" },
+  { id: "pkg_750", starCost: 750, gifReward: "1.530 GIF", img: "assets/ic_uffo.png" }
+];
+
+const exchangeTriggerBtn = document.getElementById("exchangeTriggerBtn");
+const starExchangeModal = document.getElementById("starExchangeModal");
+const closeStarExchangeBtn = document.getElementById("closeStarExchangeBtn");
+const exCurrentStarCount = document.getElementById("exCurrentStarCount");
+const starExchangeGrid = document.getElementById("starExchangeGrid");
+
+const starNoticeModal = document.getElementById("starNoticeModal");
+const starNoticeIcon = document.getElementById("starNoticeIcon");
+const starNoticeTitle = document.getElementById("starNoticeTitle");
+const starNoticeDesc = document.getElementById("starNoticeDesc");
+const starNoticeOkBtn = document.getElementById("starNoticeOkBtn");
+
+function getFirebaseStarBalance() {
+  return Math.max(0, Number((currentUser && currentUser.diamonds) || 0));
+}
+
+function showStarNotice({ title, desc, iconSrc = "assets/ic_star_orange.png", isError = true }) {
+  if (!starNoticeModal) return;
+  if (starNoticeIcon) starNoticeIcon.src = iconSrc;
+  if (starNoticeTitle) starNoticeTitle.textContent = title;
+  if (starNoticeDesc) starNoticeDesc.textContent = desc;
+
+  starNoticeModal.classList.toggle("is-error", Boolean(isError));
+  starNoticeModal.classList.add("is-open");
+  starNoticeModal.setAttribute("aria-hidden", "false");
+}
+
+function hideStarNotice() {
+  if (!starNoticeModal) return;
+  starNoticeModal.classList.remove("is-open");
+  starNoticeModal.classList.remove("is-error");
+  starNoticeModal.setAttribute("aria-hidden", "true");
+}
+
+function renderStarExchangeUI() {
+  const balance = getFirebaseStarBalance();
+  if (exCurrentStarCount) {
+    exCurrentStarCount.textContent = String(balance);
+  }
+
+  if (!starExchangeGrid) return;
+  starExchangeGrid.innerHTML = "";
+
+  STAR_EXCHANGE_PACKAGES.forEach(function (pkg, idx) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ex-item-btn";
+    btn.style.setProperty("--i", idx);
+
+    btn.innerHTML = `
+      <div class="ex-item-icon-box">
+        <img src="${pkg.img}" alt="${pkg.starCost} Bintang" class="ex-item-icon" />
+      </div>
+      <div class="ex-nominal-row">
+        <img src="assets/ic_star_orange.png" alt="" class="ex-nominal-mini-icon" />
+        <span>${pkg.starCost}</span>
+      </div>
+      <span class="ex-gif-reward">${pkg.gifReward}</span>
+    `;
+
+    btn.addEventListener("click", async function () {
+      const latestBalance = getFirebaseStarBalance();
+
+      // Otomatis muncul popup pemberitahuan jika Bintang tidak cukup
+      if (latestBalance < pkg.starCost) {
+        const kurang = pkg.starCost - latestBalance;
+        showStarNotice({
+          title: "BINTANG TIDAK CUKUP!",
+          desc: `Butuh ${pkg.starCost} Bintang untuk ${pkg.gifReward}, sedangkan Bintang kamu di server baru ${latestBalance} (kurang ${kurang} Bintang).`,
+          iconSrc: pkg.img,
+          isError: true
+        });
+        return;
+      }
+
+      // Jika cukup: potong Bintang, update HUD & sinkron ke Firebase
+      currentUser.diamonds = Math.max(0, latestBalance - pkg.starCost);
+      if (typeof refreshHud === "function") refreshHud();
+      if (typeof syncUserStatsToFirebase === "function") {
+        await syncUserStatsToFirebase().catch(function () {});
+      }
+
+      renderStarExchangeUI();
+      showStarNotice({
+        title: "PENUKARAN BERHASIL!",
+        desc: `${pkg.starCost} Bintang ditukarkan menjadi ${pkg.gifReward}. Sisa Bintang kamu: ${currentUser.diamonds}.`,
+        iconSrc: pkg.img,
+        isError: false
+      });
+    });
+
+    starExchangeGrid.appendChild(btn);
+  });
+}
+
+function openStarExchangeModal() {
+  if (!starExchangeModal) return;
+  renderStarExchangeUI();
+  starExchangeModal.classList.add("is-open");
+  starExchangeModal.setAttribute("aria-hidden", "false");
+}
+
+function closeStarExchangeModal() {
+  if (!starExchangeModal) return;
+  starExchangeModal.classList.remove("is-open");
+  starExchangeModal.setAttribute("aria-hidden", "true");
+}
+
+if (exchangeTriggerBtn) {
+  exchangeTriggerBtn.addEventListener("click", openStarExchangeModal);
+}
+if (closeStarExchangeBtn) {
+  closeStarExchangeBtn.addEventListener("click", closeStarExchangeModal);
+}
+if (starExchangeModal) {
+  starExchangeModal.addEventListener("click", function (e) {
+    if (e.target === starExchangeModal) closeStarExchangeModal();
+  });
+}
+if (starNoticeOkBtn) {
+  starNoticeOkBtn.addEventListener("click", hideStarNotice);
+}
+if (starNoticeModal) {
+  starNoticeModal.addEventListener("click", function (e) {
+    if (e.target === starNoticeModal) hideStarNotice();
+  });
+}
+
+	
+	
+
+    function handleSpinButtonClick() {
+      initAudio();
+
+      if (!currentUser) {
+        authPopup.classList.add("show");
+        return;
+      }
+
+      if (Number(currentUser.trials || 0) <= 0) {
+        openTokenPopup("Tiket Trial kamu habis!");
+        return;
+      }
+
+      executeSpin();
+    }
+
+
+    // ===== FIREBASE REALTIME HTTP HELPERS =====
+    function dbUrl(path) {
+      const cleanBase = FIREBASE_DB_URL.replace(/\/+$/, "");
+      const cleanPath = path.replace(/^\/+/, "");
+      return `${cleanBase}/${cleanPath}.json`;
+    }
+
+    async function fbGet(path) {
+      const res = await fetch(dbUrl(path));
+      if (!res.ok) throw new Error("Gagal terhubung ke server");
+      return await res.json();
+    }
+
+    async function fbPut(path, data) {
+      const res = await fetch(dbUrl(path), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error("Gagal menyimpan ke server");
+      return await res.json();
+    }
+
+    async function fbPatch(path, data) {
+      const res = await fetch(dbUrl(path), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error("Gagal update data server");
+      return await res.json();
+    }
+
+    function sanitizeKey(name) {
+      return name.trim().replace(/[.#$\[\]/]/g, "_");
+    }
+
+    function refreshHud() {
+      if (!currentUser) {
+        hudUsername.textContent = "Guest";
+        hudDiamonds.textContent = "0";
+        hudTrials.textContent = "0";
+        return;
+      }
+      hudUsername.textContent = currentUser.username;
+      hudDiamonds.textContent = String(currentUser.diamonds || 0);
+      hudTrials.textContent = String(currentUser.trials || 0);
+    }
+
+    async function syncUserStatsToFirebase() {
+      if (!currentUser) return;
+      const key = sanitizeKey(currentUser.username);
+      await fbPatch(`users/${key}`, {
+        diamonds: currentUser.diamonds,
+        trials: currentUser.trials
+      });
+    }
+
+    // ===== AUDIO & HAPTICS =====
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTickSound(isSlowPhase) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = isSlowPhase ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(isSlowPhase ? 520 : 760, now);
+      osc.frequency.exponentialRampToValueAtTime(isSlowPhase ? 210 : 320, now + 0.045);
+      gain.gain.setValueAtTime(isSlowPhase ? 0.22 : 0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    function playWinSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.075);
+        gain.gain.setValueAtTime(0.18, now + i * 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.075);
+        osc.stop(now + i * 0.075 + 0.38);
+      });
+    }
+
+    // ===== AUTH (LOGIN & CREATE ACCOUNT) =====
+    function setAuthMode(register) {
+      isRegisterMode = register;
+      authFeedback.textContent = "";
+      authFeedback.classList.remove("ok");
+      if (register) {
+        authTitle.textContent = "CREATE ACCOUNT";
+        authSub.textContent = "Buat akun baru dan simpan langsung ke server";
+        authSubmitBtn.textContent = "CREATE ACCOUNT";
+        authSwitchText.textContent = "Sudah punya akun?";
+        authSwitchBtn.textContent = "Login";
+      } else {
+        authTitle.textContent = "LOGIN AKUN";
+        authSub.textContent = "Masuk untuk menyimpan data ke server";
+        authSubmitBtn.textContent = "LOGIN";
+        authSwitchText.textContent = "Belum punya akun?";
+        authSwitchBtn.textContent = "Create Account";
+      }
+    }
+
+ 
+	
+
+  async function handleAuthSubmit() {
+  const rawUser = authUsername.value.trim();
+  const rawPass = authPassword.value;
+
+  if (!rawUser || !rawPass) {
+    authFeedback.textContent = "Username dan password wajib diisi!";
+    authFeedback.classList.remove("ok");
+    return;
+  }
+
+  const key = sanitizeKey(rawUser);
+  authSubmitBtn.disabled = true;
+  authFeedback.textContent = "Menghubungkan ke server...";
+  authFeedback.classList.remove("ok");
+
+  try {
+    const existing = await fbGet(`users/${key}`);
+
+    if (isRegisterMode) {
+      if (existing) {
+        authFeedback.textContent = "Username sudah terdaftar! Silakan login.";
+        authSubmitBtn.disabled = false;
+        return;
+      }
+
+      // Cek batas 1 Device = 1 Akun sebelum membuat akun baru
+      const deviceId = getOrCreateDeviceId();
+      const deviceKey = sanitizeKey(deviceId);
+      const existingDeviceLock = await fbGet(`deviceLocks/${deviceKey}`);
+
+      if (existingDeviceLock) {
+        const ownerName = existingDeviceLock.username || "akun lain";
+        authFeedback.textContent = `Perangkat ini sudah dipakai buat 1 akun (${ownerName})! Silakan login.`;
+        authSubmitBtn.disabled = false;
+        return;
+      }
+
+      const newAccount = {
+        username: rawUser,
+        password: rawPass,
+        diamonds: 0,
+        trials: 0,
+        deviceId: deviceId,
+        createdAt: Date.now()
+      };
+
+      await fbPut(`users/${key}`, newAccount);
+      await fbPut(`deviceLocks/${deviceKey}`, {
+        username: rawUser,
+        userKey: key,
+        deviceId: deviceId,
+        createdAt: Date.now()
+      });
+
+      currentUser = newAccount;
+      hasAdminToken = false;
+      playerCycleSpinCount = 0;
+      refreshHud();
+
+      authFeedback.textContent = "Akun berhasil dibuat!";
+      authFeedback.classList.add("ok");
+      setTimeout(() => {
+        authPopup.classList.remove("show");
+        authSubmitBtn.disabled = false;
+      }, 450);
+    } else {
+      if (!existing || existing.password !== rawPass) {
+        authFeedback.textContent = "Username atau password salah!";
+        authSubmitBtn.disabled = false;
+        return;
+      }
+
+      currentUser = {
+        username: existing.username || rawUser,
+        password: existing.password,
+        diamonds: Number(existing.diamonds || 0),
+        trials: Number(existing.trials || 0)
+      };
+      hasAdminToken = false;
+      playerCycleSpinCount = 0;
+      refreshHud();
+
+      authFeedback.textContent = "Login berhasil!";
+      authFeedback.classList.add("ok");
+      setTimeout(() => {
+        authPopup.classList.remove("show");
+        authSubmitBtn.disabled = false;
+      }, 450);
+    }
+  } catch (err) {
+    authFeedback.textContent = "Error server: cek URL Database / aturan HTTP!";
+    authSubmitBtn.disabled = false;
+  }
+}
+
+
+    // ===== TOKEN POPUP (TOKEN USER & TOKEN ADMIN) =====
+    function openTokenPopup(customMessage) {
+      tokenInput.value = "";
+      tokenFeedback.textContent = "";
+      tokenFeedback.classList.remove("ok");
+      tokenDesc.textContent = customMessage || "Masukkan Kode Token User Anda";
+      tokenPopup.classList.add("show");
+    }
+
+    function getLocalUsedTokens() {
+      try {
+        const raw = localStorage.getItem("ml_spin_used_tokens_v1");
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalUsedToken(scopedKey) {
+      const arr = getLocalUsedTokens();
+      if (!arr.includes(scopedKey)) {
+        arr.push(scopedKey);
+        localStorage.setItem("ml_spin_used_tokens_v1", JSON.stringify(arr));
+      }
+    }
+
+    async function verifyTokenAndPlay() {
+      const code = tokenInput.value.trim();
+      if (!code) {
+        tokenFeedback.textContent = "Masukkan kode token terlebih dahulu!";
+        tokenFeedback.classList.remove("ok");
+        return;
+      }
+
+      if (!currentUser) {
+        tokenPopup.classList.remove("show");
+        authPopup.classList.add("show");
+        return;
+      }
+
+      tokenPlayBtn.disabled = true;
+      tokenFeedback.textContent = "Mengecek kode ke server...";
+      tokenFeedback.classList.remove("ok");
+
+      try {
+        const upperCode = code.toUpperCase();
+        const cleanCode = sanitizeKey(upperCode);
+
+        // Cek dulu di daftar token terpakai lokal & Firebase
+        const localUsed = getLocalUsedTokens();
+        if (localUsed.includes(`user:${cleanCode}`) || localUsed.includes(`admin:${cleanCode}`)) {
+          tokenFeedback.textContent = `Token ${upperCode} sudah pernah digunakan!`;
+          tokenPlayBtn.disabled = false;
+          return;
+        }
+
+        let tokenData = await fbGet(`tokens/user/${cleanCode}`);
+        let tokenType = "user";
+        let isAdmin = false;
+
+        if (!tokenData) {
+          tokenData = await fbGet(`tokens/admin/${cleanCode}`);
+          if (tokenData) {
+            tokenType = "admin";
+            isAdmin = true;
+          }
+        }
+
+        const usedRecord = await fbGet(`usedTokens/${tokenType}/${cleanCode}`).catch(() => null);
+        if (usedRecord) {
+          saveLocalUsedToken(`${tokenType}:${cleanCode}`);
+          tokenFeedback.textContent = `Token ${upperCode} sudah pernah digunakan!`;
+          tokenPlayBtn.disabled = false;
+          return;
+        }
+
+        if (!tokenData || tokenData.active === false || tokenData.used === true) {
+          tokenFeedback.textContent = "Kode token tidak valid, tidak aktif, atau sudah terpakai!";
+          tokenPlayBtn.disabled = false;
+          return;
+        }
+
+        const grantedTrials = Number(tokenData.trials !== undefined ? tokenData.trials : 3);
+        currentUser.trials = Number(currentUser.trials || 0) + grantedTrials;
+        hasAdminToken = isAdmin || Boolean(tokenData.starUnlock);
+        refreshHud();
+
+        const scopedKey = `${tokenType}:${cleanCode}`;
+        saveLocalUsedToken(scopedKey);
+
+        // Tandai token terpakai di usedTokens sekaligus update status di tokens/
+        await Promise.all([
+          fbPut(`usedTokens/${tokenType}/${cleanCode}`, {
+            code: upperCode,
+            type: tokenType,
+            trialsGranted: grantedTrials,
+            usedBy: currentUser.username || "unknown",
+            usedAt: Date.now()
+          }).catch(() => {}),
+          fbPut(`tokens/${tokenType}/${cleanCode}`, {
+            ...tokenData,
+            active: false,
+            used: true,
+            usedBy: currentUser.username || "unknown",
+            usedAt: Date.now()
+          }).catch(() => {})
+        ]);
+
+        await syncUserStatsToFirebase();
+
+        tokenFeedback.textContent = isAdmin
+          ? `Token Admin valid! +${grantedTrials} Trial & Item Bintang terbuka.`
+          : `Token valid! Kamu dapat +${grantedTrials} Tiket Trial (sekali pakai).`;
+        tokenFeedback.classList.add("ok");
+
+        setTimeout(() => {
+          tokenPopup.classList.remove("show");
+          tokenPlayBtn.disabled = false;
+          executeSpin();
+        }, 550);
+      } catch (err) {
+        tokenFeedback.textContent = "Gagal cek token ke server!";
+        tokenPlayBtn.disabled = false;
+      }
+    }
+
+    // ===== RENDER ICON & WHEEL =====
+    function renderIcon(src) {
+      const safeSrc = src || "assets/ic_star_orange.png";
+      return `<img src="${safeSrc}" alt="icon" style="width:44px;height:44px;object-fit:contain;" onerror="this.onerror=null;this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'font-size:20px;font-weight:900;color:#ffd866;\\'>★</span>');" />`;
+    }
+
+    function applyAssetsIcons() {
+      const diamondIcon = document.getElementById("hudDiamondIcon");
+      const trialIcon = document.getElementById("hudTrialIcon");
+      const centerTicketIcon = document.getElementById("centerTicketIcon");
+
+      if (diamondIcon && ASSETS_CONFIG.topDiamond) diamondIcon.src = ASSETS_CONFIG.topDiamond;
+      if (trialIcon && ASSETS_CONFIG.topTrial) trialIcon.src = ASSETS_CONFIG.topTrial;
+      if (centerTicketIcon && ASSETS_CONFIG.centerTicket) centerTicketIcon.src = ASSETS_CONFIG.centerTicket;
+    }
+
+        function buildSlots() {
+      var step = 360 / rewards.length;
+      var i = 0;
+
+      for (i = 0; i < rewards.length; i++) {
+        var item = rewards[i];
+        var angleDeg = i * step;
+        var rad = (angleDeg - 90) * (Math.PI / 180);
+        var x = Math.cos(rad) * radius;
+        var y = Math.sin(rad) * radius;
+
+        var slot = document.createElement("div");
+        slot.className = "slot";
+        slot.style.setProperty("--tx", x.toFixed(1) + "px");
+        slot.style.setProperty("--ty", y.toFixed(1) + "px");
+        slot.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px)";
+
+        var trialHtml = item.isTrial ? '<span class="trial-ribbon">TRIAL</span>' : "";
+        var countHtml = (!item.isTrial && item.count)
+          ? '<span class="slot-count">' + item.count + '</span>'
+          : "";
+
+        var iconSrc = item.isStarItem ? getStarIconSrc() : item.img;
+
+        slot.innerHTML =
+          trialHtml +
+          '<div class="hex-stroke">' +
+            '<div class="hex-box">' +
+              renderIcon(iconSrc) +
+            '</div>' +
+          '</div>' +
+          countHtml;
+
+        slotsLayer.appendChild(slot);
+        slotElements.push(slot);
+      }
+    }
+
+
+
+        function updateHighlight(activeIdx, showTrail, isWinner) {
+      const total = rewards.length;
+      if (total <= 0 || !slotElements.length) return;
+      const trailIdx = (activeIdx - 1 + total) % total;
+
+      slotElements.forEach((el, idx) => {
+        el.classList.remove("active", "trail", "winner");
+        if (idx === activeIdx) {
+          el.classList.add("active");
+          if (isWinner) el.classList.add("winner");
+        } else if (showTrail && idx === trailIdx) {
+          el.classList.add("trail");
+        }
+      });
+    }
+
+// ===== LOGIKA SPIN & HADIAH =====
+    var MAX_STAR_CAP = 9;
+
+    function isAdminMoneyRewardItem(item) {
+      if (!item) return false;
+      if (item.id === "admin_money" || Boolean(item.isAdminMoney)) {
+        return true;
+      }
+      var checkText = (
+        String(item.id || "") + " " +
+        String(item.name || "") + " " +
+        String(item.desc || "") + " " +
+        String(item.img || "")
+      ).toLowerCase();
+
+      return (
+        checkText.indexOf("admin_money") !== -1 ||
+        checkText.indexOf("uang admin") !== -1 ||
+        checkText.indexOf("money") !== -1 ||
+        checkText.indexOf("rupiah") !== -1
+      );
+    }
+
+    function getSafeNonAdminIndex() {
+      if (!Array.isArray(rewards) || rewards.length === 0) return 0;
+      var idx = 0;
+      for (idx = 0; idx < rewards.length; idx++) {
+        var r = rewards[idx];
+        if (!r || r.isStarItem) continue;
+        if (isAdminMoneyRewardItem(r)) continue;
+        return idx;
+      }
+      return 0;
+    }
+
+    function pickTargetSlotIndex() {
+      if (!Array.isArray(rewards) || rewards.length === 0) return 0;
+
+      var adminActive = (typeof isAdminTokenActive === "function")
+        ? isAdminTokenActive()
+        : (typeof hasAdminToken !== "undefined" && Boolean(hasAdminToken));
+
+      if (adminActive) {
+        var adminMoneyIndex = -1;
+        var starIndex = -1;
+        var k = 0;
+
+        for (k = 0; k < rewards.length; k++) {
+          var rItem = rewards[k];
+          if (!rItem) continue;
+          if (adminMoneyIndex === -1 && isAdminMoneyRewardItem(rItem)) {
+            adminMoneyIndex = k;
+          }
+          if (starIndex === -1 && rItem.isStarItem) {
+            starIndex = k;
+          }
+        }
+
+        if (adminMoneyIndex >= 0) return adminMoneyIndex;
+        return starIndex >= 0 ? starIndex : 0;
+      }
+
+      var currentDiamonds = Number((currentUser && currentUser.diamonds) || 0);
+      var currentTrials = Number((currentUser && currentUser.trials) || 0);
+
+      var candidates = [];
+      var totalWeight = 0;
+
+      for (var i = 0; i < rewards.length; i++) {
+        var item = rewards[i];
+        if (!item || item.isStarItem) continue;
+        // Token user DILARANG masuk ke slot uang admin
+        if (isAdminMoneyRewardItem(item)) continue;
+
+        var w = Number(item.weight || 10);
+        var isStarWin = (item.id === "hero" || Boolean(item.addsDiamond));
+        var isCutLoss = (item.id === "dust_right" || Number(item.lossDiamond || 0) > 0);
+        var isTrialItem = (item.id === "trial_box" || Boolean(item.isTrial));
+
+        if (isStarWin && currentDiamonds >= MAX_STAR_CAP) {
+          w = 0;
+        }
+
+        if (isCutLoss && currentDiamonds >= 6) {
+          w = w + 10;
+        }
+
+        if (isTrialItem && (currentTrials <= 2 || currentDiamonds >= MAX_STAR_CAP)) {
+          w = Math.max(2, Math.floor(w * 0.25));
+        }
+
+        if (w > 0) {
+          candidates.push({ index: i, weight: w });
+          totalWeight += w;
+        }
+      }
+
+      if (candidates.length === 0 || totalWeight <= 0) {
+        return getSafeNonAdminIndex();
+      }
+
+      var roll = Math.random() * totalWeight;
+      for (var j = 0; j < candidates.length; j++) {
+        roll -= candidates[j].weight;
+        if (roll <= 0) {
+          var pickedIdx = candidates[j].index;
+          return isAdminMoneyRewardItem(rewards[pickedIdx]) ? getSafeNonAdminIndex() : pickedIdx;
+        }
+      }
+
+      var lastIdx = candidates[candidates.length - 1].index;
+      return isAdminMoneyRewardItem(rewards[lastIdx]) ? getSafeNonAdminIndex() : lastIdx;
+    }
+
+
+async function executeSpin() {
+  if (isSpinning || !currentUser) return;
+  if (Number(currentUser.trials || 0) <= 0) {
+    openTokenPopup("Tiket Trial kamu habis! Masukkan Kode Token baru.");
+    return;
+  }
+
+  isSpinning = true;
+  spinBtn.disabled = true;
+
+  // Kurangi 1 Tiket Trial saat spin dimulai
+  currentUser.trials = Math.max(0, Number(currentUser.trials) - 1);
+  refreshHud();
+  syncUserStatsToFirebase().catch(function () {});
+
+  var totalSlots = rewards.length;
+  var targetIndex = pickTargetSlotIndex();
+
+  var distance = (targetIndex - currentIndex + totalSlots) % totalSlots;
+  if (distance === 0) distance = totalSlots;
+
+  var totalSteps = (totalSlots * 4) + distance;
+  var stepCount = 0;
+  var suspenseDelays = [110, 145, 195, 265, 360, 490, 680];
+
+  function runStep() {
+    stepCount++;
+    currentIndex = (currentIndex + 1) % totalSlots;
+    var remaining = totalSteps - stepCount;
+    var isLast = remaining === 0;
+    var isSlowPhase = remaining > 0 && remaining <= suspenseDelays.length;
+
+    updateHighlight(currentIndex, !isSlowPhase && !isLast, isLast);
+    playTickSound(isSlowPhase);
+
+    if (navigator.vibrate) {
+      navigator.vibrate(isSlowPhase ? 18 : 8);
+    }
+
+    if (!isLast) {
+      var delay;
+      if (isSlowPhase) {
+        var idx = Math.max(0, Math.min(suspenseDelays.length - 1, suspenseDelays.length - remaining));
+        delay = suspenseDelays[idx];
+      } else {
+        var denom = Math.max(1, totalSteps - suspenseDelays.length);
+        var fastRatio = stepCount / denom;
+        delay = Math.round(48 + Math.pow(fastRatio, 1.8) * 36);
+      }
+      setTimeout(runStep, delay);
+    } else {
+      playWinSound();
+      if (navigator.vibrate) {
+        navigator.vibrate([35, 50, 70]);
+      }
+      setTimeout(function () {
+        onSpinFinished(rewards[targetIndex]);
+      }, 520);
+    }
+  }
+
+  runStep();
+}
+
+// ===== LOGIKA LUCKY SHIELD / ANTI-CUT LOSS =====
+function hasActiveLuckyShield() {
+  return Boolean(currentUser && currentUser.hasLuckyShield);
+}
+
+async function setLuckyShieldState(active) {
+  if (!currentUser) return;
+  currentUser.hasLuckyShield = Boolean(active);
+  if (typeof refreshHud === "function") refreshHud();
+  if (typeof syncUserStatsToFirebase === "function") {
+    await syncUserStatsToFirebase().catch(function () {});
+  }
+}
+
+// ===== LOGIKA MYSTERY BOX (ANTI-BENTROK KLIK) =====
+var pendingMysteryBox = null;
+var isClaimingMysteryBox = false;
+var mysteryAudioCtx = null;
+
+function playMysteryClaimSound() {
+  try {
+    if (typeof playClaimSound === "function") {
+      playClaimSound();
+      return;
+    }
+    if (typeof sfxClaim === "function") {
+      sfxClaim();
+      return;
+    }
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!mysteryAudioCtx) {
+      mysteryAudioCtx = new AudioCtx();
+    }
+    if (mysteryAudioCtx.state === "suspended") {
+      mysteryAudioCtx.resume();
+    }
+
+    var now = mysteryAudioCtx.currentTime;
+    var notes = [523.25, 659.25, 783.99, 1046.5];
+    var i = 0;
+
+    for (i = 0; i < notes.length; i++) {
+      var osc = mysteryAudioCtx.createOscillator();
+      var gain = mysteryAudioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+
+      gain.gain.setValueAtTime(0.001, now + i * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.065 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.065 + 0.18);
+
+      osc.connect(gain);
+      gain.connect(mysteryAudioCtx.destination);
+      osc.start(now + i * 0.065);
+      osc.stop(now + i * 0.065 + 0.19);
+    }
+  } catch (err) {}
+}
+
+function getMysteryClaimButton() {
+  if (typeof claimBtn !== "undefined" && claimBtn) {
+    return claimBtn;
+  }
+  if (!rewardPopup) return null;
+  return rewardPopup.querySelector("#claimBtn, .claim-btn, .btn-claim, button");
+}
+
+function findRewardIconSrc(kind) {
+  try {
+    if (typeof rewards !== "undefined" && Array.isArray(rewards)) {
+      var i = 0;
+      for (i = 0; i < rewards.length; i++) {
+        var item = rewards[i];
+        if (!item) continue;
+
+        if (kind === "protect") {
+          if (item.id === "lucky_shield" || item.isLuckyShield) {
+            if (item.img) return item.img;
+          }
+        } else if (kind === "trial") {
+          if (item.isTrial && item.img) {
+            return item.img;
+          }
+        } else if (kind === "star") {
+          // Prioritaskan ikon Bintang/Hero lokal agar tidak tertimpa ikon naga Firebase
+          if ((item.addsDiamond || item.id === "hero") && item.img) {
+            return item.img;
+          }
+        }
+      }
+
+      // Cadangan pencarian berdasarkan kata kunci di id/nama/desc
+      for (i = 0; i < rewards.length; i++) {
+        var r = rewards[i];
+        if (!r) continue;
+        var textCheck = ((r.id || "") + " " + (r.name || "") + " " + (r.desc || "")).toLowerCase();
+
+        if (kind === "protect" && (textCheck.indexOf("shield") !== -1 || textCheck.indexOf("protect") !== -1)) {
+          if (r.img) return r.img;
+        }
+        if (kind === "trial" && textCheck.indexOf("trial") !== -1 && r.img) {
+          return r.img;
+        }
+        if (kind === "star" && !r.isStarItem && (textCheck.indexOf("bintang") !== -1 || textCheck.indexOf("star") !== -1 || textCheck.indexOf("diamond") !== -1) && r.img) {
+          return r.img;
+        }
+      }
+    }
+
+    if (kind === "star" && typeof getStarIconSrc === "function") {
+      var starSrc = getStarIconSrc();
+      if (starSrc) return starSrc;
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+
+
+function updateMysteryResultIcon(rewardObj) {
+  if (!rewardObj) return;
+  var targetIconEl = (typeof popupIcon !== "undefined" && popupIcon)
+    ? popupIcon
+    : (rewardPopup ? rewardPopup.querySelector("#popupIcon, .popup-icon, .ex-notice-icon-wrap") : null);
+
+  if (!targetIconEl) return;
+
+  var customIcon = rewardObj.img || findRewardIconSrc(rewardObj.type);
+  if (customIcon && typeof renderIcon === "function") {
+    targetIconEl.innerHTML = renderIcon(customIcon);
+    return;
+  }
+
+  // Fallback ikon jika gambar aset belum ada di rewards
+  if (rewardObj.type === "protect") {
+    targetIconEl.innerHTML = '<div style="font-size:34px;line-height:1;">🛡️</div>';
+  } else if (rewardObj.type === "trial") {
+    targetIconEl.innerHTML = '<div style="font-size:34px;line-height:1;">🎟️</div>';
+  } else if (rewardObj.type === "star") {
+    targetIconEl.innerHTML = '<div style="font-size:34px;line-height:1;">⭐</div>';
+  }
+}
+
+function rollMysteryReward() {
+  var pool = [
+    {
+      type: "trial",
+      title: "MYSTERY TRIAL!",
+      label: "+2 Tiket Trial",
+      desc: "Isi Mystery Box: +2 Tiket Trial masuk ke kotak Trial!"
+    },
+    {
+      type: "protect",
+      title: "MYSTERY PROTECT BINTANG!",
+      label: "Protect Bintang (Lucky Shield)",
+      desc: "Isi Mystery Box: Protect Bintang aktif! Melindungi 1x efek Cut Loss."
+    },
+    {
+      type: "star",
+      title: "MYSTERY BINTANG!",
+      label: "+2 Bintang",
+      desc: "Isi Mystery Box: +2 Bintang masuk ke saldo Bintang kamu!"
+    }
+  ];
+
+  var idx = Math.floor(Math.random() * pool.length);
+  var chosen = pool[idx];
+  chosen.img = findRewardIconSrc(chosen.type);
+  return chosen;
+}
+
+async function applyMysteryReward(rewardObj) {
+  if (!rewardObj) return;
+  updateMysteryResultIcon(rewardObj);
+
+  if (rewardObj.type === "trial") {
+    if (currentUser) {
+      currentUser.trials = Number(currentUser.trials || 0) + 2;
+    }
+    if (typeof refreshHud === "function") refreshHud();
+    if (typeof syncUserStatsToFirebase === "function") {
+      await syncUserStatsToFirebase().catch(function () {});
+    }
+    if (popupName) popupName.textContent = rewardObj.label;
+    if (popupQty) {
+      var totalTrial = currentUser ? Number(currentUser.trials || 0) : 0;
+      popupQty.textContent = rewardObj.desc + " (Total Trial: " + totalTrial + ")";
+    }
+    return;
+  }
+
+  if (rewardObj.type === "protect") {
+    if (typeof setLuckyShieldState === "function") {
+      await setLuckyShieldState(true);
+    } else if (currentUser) {
+      currentUser.hasLuckyShield = true;
+      if (typeof refreshHud === "function") refreshHud();
+      if (typeof syncUserStatsToFirebase === "function") {
+        await syncUserStatsToFirebase().catch(function () {});
+      }
+    }
+    if (popupName) popupName.textContent = rewardObj.label;
+    if (popupQty) popupQty.textContent = rewardObj.desc;
+    return;
+  }
+
+  if (rewardObj.type === "star") {
+    var cap = (typeof MAX_STAR_CAP !== "undefined") ? Number(MAX_STAR_CAP) : 9;
+    var prevStars = currentUser ? Number(currentUser.diamonds || 0) : 0;
+    var nextStars = Math.min(cap, prevStars + 2);
+    var gainedStars = Math.max(0, nextStars - prevStars);
+
+    if (currentUser) {
+      currentUser.diamonds = nextStars;
+    }
+    if (typeof refreshHud === "function") refreshHud();
+    if (typeof syncUserStatsToFirebase === "function") {
+      await syncUserStatsToFirebase().catch(function () {});
+    }
+
+    if (popupName) {
+      popupName.textContent = gainedStars > 0 ? ("+" + gainedStars + " Bintang") : "Bintang Mentok";
+    }
+    if (popupQty) {
+      popupQty.textContent = gainedStars > 0
+        ? (rewardObj.desc + " (Saldo: " + nextStars + ")")
+        : ("Bintang sudah mentok di batas maksimal (" + cap + ")!");
+    }
+  }
+}
+
+function handleMysteryPopupCaptureClick(ev) {
+  var targetBtn = ev && ev.target && ev.target.closest ? ev.target.closest("button") : null;
+  if (!targetBtn && !(typeof claimBtn !== "undefined" && claimBtn && ev.target === claimBtn)) {
+    return;
+  }
+
+  if (isClaimingMysteryBox) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === "function") {
+      ev.stopImmediatePropagation();
+    }
+    return;
+  }
+
+  if (pendingMysteryBox) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === "function") {
+      ev.stopImmediatePropagation();
+    }
+
+    pendingMysteryBox = null;
+    isClaimingMysteryBox = true;
+    playMysteryClaimSound();
+
+    if (rewardPopup) {
+      rewardPopup.classList.remove("is-mystery-claimed");
+      rewardPopup.classList.add("is-mystery-opening");
+    }
+
+    var activeBtn = targetBtn || getMysteryClaimButton();
+    if (activeBtn) {
+      activeBtn.disabled = true;
+      activeBtn.textContent = "MEMBUKA BOX...";
+    }
+
+    var pickedReward = rollMysteryReward();
+
+    setTimeout(async function () {
+      try {
+        await applyMysteryReward(pickedReward);
+      } catch (e) {}
+
+      if (rewardPopup) {
+        rewardPopup.classList.remove("is-mystery-opening");
+        rewardPopup.classList.add("is-mystery-claimed");
+        var headerEl = rewardPopup.querySelector("h1, h2, h3, .popup-title, .modal-title");
+        if (headerEl) {
+          headerEl.textContent = pickedReward.title;
+        }
+      }
+
+      isClaimingMysteryBox = false;
+
+      if (activeBtn) {
+        activeBtn.disabled = false;
+        activeBtn.textContent = "TUTUP / LANJUT";
+      }
+    }, 480);
+  }
+}
+
+function bindMysteryClaimButton() {
+  var rootEl = (typeof rewardPopup !== "undefined" && rewardPopup) ? rewardPopup : document;
+  if (!rootEl || rootEl.dataset.mysteryCaptureBound === "1") return;
+  rootEl.dataset.mysteryCaptureBound = "1";
+  rootEl.addEventListener("click", handleMysteryPopupCaptureClick, true);
+}
+
+
+
+//ItemAdmin uang
+
+function isAdminTokenActive() {
+  return (typeof hasAdminToken !== "undefined" && Boolean(hasAdminToken));
+}
+
+function getEligibleRewardsList() {
+  if (typeof rewards === "undefined" || !Array.isArray(rewards)) return [];
+  var canGetAdminMoney = isAdminTokenActive();
+  var list = [];
+  var i = 0;
+
+  for (i = 0; i < rewards.length; i++) {
+    var item = rewards[i];
+    if (!item) continue;
+    var isMoneyItem = (item.id === "admin_money" || Boolean(item.isAdminMoney));
+    if (isMoneyItem && !canGetAdminMoney) {
+      continue;
+    }
+    list.push(item);
+  }
+  return list;
+}
+
+
+
+// Path sound zonk Magic Dust — tinggal ganti dengan file audio kamu
+var ZONK_DUST_SOUND_SRC = "assets/sound_hihu.mp3";
+var zonkDustAudio = null;
+
+function playZonkDustSound() {
+  try {
+    if (typeof playCustomSound === "function") {
+      playCustomSound("zonk_dust");
+      return;
+    }
+
+    if (!ZONK_DUST_SOUND_SRC) return;
+
+    if (!zonkDustAudio) {
+      zonkDustAudio = new Audio(ZONK_DUST_SOUND_SRC);
+    }
+    zonkDustAudio.currentTime = 0;
+    var playPromise = zonkDustAudio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(function () {});
+    }
+  } catch (e) {}
+}
+
+async function onSpinFinished(wonItem) {
+  if (!wonItem || !currentUser) return;
+
+  var defaultHeaderEl = rewardPopup ? rewardPopup.querySelector("h1, h2, h3, .popup-title, .modal-title") : null;
+  if (defaultHeaderEl) {
+    defaultHeaderEl.textContent = "SELAMAT! HADIAH DIDAPAT";
+  }
+  if (typeof claimBtn !== "undefined" && claimBtn) {
+    claimBtn.textContent = "KLAIM HADIAH";
+  }
+
+  // Jika dapat Mystery Box -> tampilkan popup dulu, random hadiah saat klik KLAIM
+  if (wonItem.id === "mystery_box" || Boolean(wonItem.isMysteryBox)) {
+    pendingMysteryBox = wonItem;
+    isClaimingMysteryBox = false;
+    bindMysteryClaimButton();
+
+    rewardPopup.classList.remove("is-loss");
+    rewardPopup.classList.remove("is-mystery-opening");
+    rewardPopup.classList.remove("is-mystery-claimed");
+
+    if (defaultHeaderEl) {
+      defaultHeaderEl.textContent = "MYSTERY BOX DIDAPAT!";
+    }
+
+    var mBtn = getMysteryClaimButton();
+    if (mBtn) {
+      mBtn.disabled = false;
+      mBtn.textContent = "KLAIM MYSTERY BOX";
+    }
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = wonItem.name || "Mystery Box";
+    popupQty.textContent = "Tekan KLAIM untuk mengundi hadiah (Trial / Protect Bintang / Bintang)!";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Jika dapat item Lucky Shield / Anti-Cut Loss
+  if (wonItem.id === "lucky_shield" || Boolean(wonItem.isLuckyShield)) {
+    await setLuckyShieldState(true);
+
+    rewardPopup.classList.remove("is-loss");
+    if (defaultHeaderEl) {
+      defaultHeaderEl.textContent = "LUCKY SHIELD AKTIF!";
+    }
+    if (typeof claimBtn !== "undefined" && claimBtn) {
+      claimBtn.textContent = "SIMPAN SHIELD";
+    }
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = wonItem.name || "Lucky Shield";
+    popupQty.textContent = "Aktif! Melindungi Bintang kamu dari 1x efek Cut Loss berikutnya.";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Item Khusus Token Admin -> Hadiah Uang (user biasa tidak pernah dapat uang)
+  if (wonItem.id === "admin_money" || Boolean(wonItem.isAdminMoney)) {
+    if (!isAdminTokenActive()) {
+      var safeTrial = Math.floor(Math.random() * 2) + 1;
+      currentUser.trials = Number(currentUser.trials || 0) + safeTrial;
+      refreshHud();
+      await syncUserStatsToFirebase().catch(function () {});
+
+      var trialImgSrc = (typeof findRewardIconSrc === "function" && findRewardIconSrc("trial"))
+        || (typeof ASSETS_CONFIG !== "undefined" && ASSETS_CONFIG.topTrial)
+        || wonItem.img;
+
+      rewardPopup.classList.remove("is-loss");
+      if (typeof claimBtn !== "undefined" && claimBtn) {
+        claimBtn.textContent = "KLAIM HADIAH";
+      }
+      popupIcon.innerHTML = renderIcon(trialImgSrc);
+      popupName.textContent = "Bonus Trial";
+      popupQty.textContent = "+" + safeTrial + " Tiket Trial masuk ke kotak Trial!";
+      rewardPopup.classList.add("show");
+      return;
+    }
+
+    var nominalHadiah = Number(wonItem.moneyAmount || 50000);
+    hasAdminToken = false;
+    currentUser.adminMoneyBalance = Number(currentUser.adminMoneyBalance || 0) + nominalHadiah;
+    refreshHud();
+    await syncUserStatsToFirebase().catch(function () {});
+
+    rewardPopup.classList.remove("is-loss");
+    if (defaultHeaderEl) {
+      defaultHeaderEl.textContent = "JACKPOT UANG TOKEN ADMIN!";
+    }
+    if (typeof claimBtn !== "undefined" && claimBtn) {
+      claimBtn.textContent = "KLAIM UANG";
+    }
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = wonItem.name || "Jackpot Uang Admin";
+    popupQty.textContent = "Selamat! Kamu dapat uang Rp" + nominalHadiah.toLocaleString("id-ID") + " (Total Saldo Uang Admin: Rp" + Number(currentUser.adminMoneyBalance || 0).toLocaleString("id-ID") + ").";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Jika dapat item Trial Box -> random 1 sampai 5 masuk ke kotak Trial di atas kanan
+  if (wonItem.isTrial) {
+    var randomTrialGain = Math.floor(Math.random() * 5) + 1; // 1..5
+    currentUser.trials = Number(currentUser.trials || 0) + randomTrialGain;
+    refreshHud();
+    await syncUserStatsToFirebase().catch(function () {});
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = "Trial Box";
+    popupQty.textContent = "+" + randomTrialGain + " Tiket Trial masuk ke kotak Trial!";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Jika dapat Hero Fragment -> otomatis +1 ke Diamond atas (maksimal 9, tidak tembus 10)
+  if (wonItem.id === "hero" || wonItem.addsDiamond) {
+    var prevDiamonds = Number(currentUser.diamonds || 0);
+    currentUser.diamonds = Math.min(MAX_STAR_CAP, prevDiamonds + 1);
+    refreshHud();
+    await syncUserStatsToFirebase().catch(function () {});
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = wonItem.name;
+    popupQty.textContent = (currentUser.diamonds >= MAX_STAR_CAP && prevDiamonds >= MAX_STAR_CAP)
+      ? ("Bintang mentok di batas maksimal (" + MAX_STAR_CAP + ")! • " + wonItem.desc)
+      : ("+1 Berlian masuk ke kotak Berlian! • " + wonItem.desc);
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Jika kena item dengan efek Cut Loss / rugi Bintang
+  if (Number(wonItem.lossDiamond || 0) > 0) {
+    if (hasActiveLuckyShield()) {
+      await setLuckyShieldState(false);
+
+      rewardPopup.classList.remove("is-loss");
+      if (defaultHeaderEl) {
+        defaultHeaderEl.textContent = "SHIELD MENAHAN CUT LOSS!";
+      }
+      if (typeof claimBtn !== "undefined" && claimBtn) {
+        claimBtn.textContent = "AMAN, LANJUT SPIN";
+      }
+
+      popupIcon.innerHTML = renderIcon(wonItem.img);
+      popupName.textContent = "Cut Loss Diblokir!";
+      popupQty.textContent = "Lucky Shield terpakai! Bintang kamu tetap aman (" + Number(currentUser.diamonds || 0) + " Bintang).";
+      rewardPopup.classList.add("show");
+      return;
+    }
+
+    var lossAmount = Number(wonItem.lossDiamond || 2);
+    var beforeVal = Number(currentUser.diamonds || 0);
+    var actualCut = Math.min(beforeVal, lossAmount);
+    currentUser.diamonds = Math.max(0, beforeVal - actualCut);
+
+    refreshHud();
+    await syncUserStatsToFirebase().catch(function () {});
+
+    rewardPopup.classList.add("is-loss");
+    if (defaultHeaderEl) {
+      defaultHeaderEl.textContent = actualCut > 0 ? "CUT LOSS! TERKENA RUGI" : "FLOATING LOSS (SALDO 0)";
+    }
+    if (typeof claimBtn !== "undefined" && claimBtn) {
+      claimBtn.textContent = "OK, TERIMA RUGI";
+    }
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = actualCut > 0
+      ? ("Cut Loss! -" + actualCut + " Bintang")
+      : "Floating Aman (0 Bintang)";
+    popupQty.textContent = actualCut > 0
+      ? ("Market turun! Sisa Bintang kamu sekarang: " + currentUser.diamonds)
+      : "Saldo Bintang sudah 0 • Aman tidak minus!";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Jika dapat Item Bintang (dari Token Admin) -> muncul popup khusus & tombol klaim ke Facebook
+  if (wonItem.isStarItem) {
+    hasAdminToken = false;
+    starIcon.innerHTML = renderIcon(getStarIconSrc());
+    starName.textContent = wonItem.name;
+    starDesc.textContent = "Hadiah Item Bintang • Klik Klaim untuk ke Profil Facebook";
+    starPopup.classList.add("show");
+    return;
+  }
+
+  // Zonk halus saat kena Magic Dust (dust_left) + bunyi sound zonk
+  if (wonItem.id === "dust_left") {
+    var dustAmt = Number(wonItem.count || 10);
+    playZonkDustSound();
+
+    rewardPopup.classList.add("is-loss");
+    if (defaultHeaderEl) {
+      defaultHeaderEl.textContent = "CIE KENA PRANK";
+    }
+    if (typeof claimBtn !== "undefined" && claimBtn) {
+      claimBtn.textContent = "TUTUP / LANJUT";
+    }
+
+    popupIcon.innerHTML = renderIcon(wonItem.img);
+    popupName.textContent = wonItem.name || "Coba Lagi";
+    popupQty.textContent = "Ayoo semangatt dapetin kejora nya😂";
+    rewardPopup.classList.add("show");
+    return;
+  }
+
+  // Hadiah biasa lainnya
+  popupIcon.innerHTML = renderIcon(wonItem.img);
+  popupName.textContent = wonItem.name;
+  popupQty.textContent = "Jumlah: " + (wonItem.count || 1) + "x • " + wonItem.desc;
+  rewardPopup.classList.add("show");
+}
+
+function closeRewardPopup() {
+  pendingMysteryBox = null;
+  isClaimingMysteryBox = false;
+  rewardPopup.classList.remove("is-mystery-opening");
+  rewardPopup.classList.remove("is-mystery-claimed");
+
+  rewardPopup.classList.remove("show");
+  rewardPopup.classList.remove("is-loss");
+
+  var headerEl = rewardPopup.querySelector("h1, h2, h3, .popup-title, .modal-title");
+  if (headerEl) {
+    headerEl.textContent = "SELAMAT! HADIAH DIDAPAT";
+  }
+  if (typeof claimBtn !== "undefined" && claimBtn) {
+    claimBtn.textContent = "KLAIM HADIAH";
+  }
+
+  spinBtn.disabled = false;
+  isSpinning = false;
+}
+
+
+        function claimStarToFacebook() {
+      starPopup.classList.remove("show");
+      spinBtn.disabled = false;
+      isSpinning = false;
+      window.location.href = FACEBOOK_PROFILE_URL;
+    }
+
+    // ===== EVENT LISTENERS & INISIALISASI =====
+    buildSlots();
+    applyAssetsIcons();
+    refreshHud();
+    loadStarIconFromFirebase();
+
+    authSwitchBtn.addEventListener("click", function () {
+      setAuthMode(!isRegisterMode);
+    });
+    authSubmitBtn.addEventListener("click", handleAuthSubmit);
+
+    spinBtn.addEventListener("click", handleSpinButtonClick);
+    tokenPlayBtn.addEventListener("click", verifyTokenAndPlay);
+    tokenCancelBtn.addEventListener("click", function () {
+      tokenPopup.classList.remove("show");
+      spinBtn.disabled = false;
+      isSpinning = false;
+    });
+
+    claimBtn.addEventListener("click", closeRewardPopup);
+    starClaimBtn.addEventListener("click", claimStarToFacebook);
+  </script>
+	</body>
+  </html>
+
+
